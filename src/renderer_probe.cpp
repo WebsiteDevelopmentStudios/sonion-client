@@ -2,7 +2,6 @@
 #include "sonion/log.hpp"
 #include <Windows.h>
 #include <cstdio>
-#include <string>
 
 namespace sonion::render {
 namespace {
@@ -24,16 +23,51 @@ BOOL CALLBACK find_process_window(HWND window, LPARAM parameter) {
 
 void report_module(const wchar_t* module_name, const char* label) noexcept {
     HMODULE module = GetModuleHandleW(module_name);
-    logging::info(module ? label : (std::string(label) + " not loaded").c_str());
+    char message[512]{};
+    if (!module) {
+        sprintf_s(message, "%s: not loaded.", label);
+        logging::info(message);
+        return;
+    }
+
+    wchar_t module_path[MAX_PATH]{};
+    const DWORD length = GetModuleFileNameW(module, module_path, MAX_PATH);
+    char utf8_path[MAX_PATH * 3]{};
+    if (length > 0 && length < MAX_PATH) {
+        WideCharToMultiByte(CP_UTF8, 0, module_path, -1, utf8_path,
+            static_cast<int>(sizeof(utf8_path)), nullptr, nullptr);
+    }
+    sprintf_s(message, "%s: loaded%s%s", label,
+        utf8_path[0] ? " from " : ".", utf8_path[0] ? utf8_path : "");
+    logging::info(message);
+}
+
+void log_window_text(HWND window) noexcept {
+    wchar_t title[256]{};
+    wchar_t class_name[256]{};
+    GetWindowTextW(window, title, 256);
+    GetClassNameW(window, class_name, 256);
+
+    char title_utf8[768]{};
+    char class_utf8[768]{};
+    WideCharToMultiByte(CP_UTF8, 0, title, -1, title_utf8,
+        static_cast<int>(sizeof(title_utf8)), nullptr, nullptr);
+    WideCharToMultiByte(CP_UTF8, 0, class_name, -1, class_utf8,
+        static_cast<int>(sizeof(class_utf8)), nullptr, nullptr);
+
+    char message[1800]{};
+    sprintf_s(message, "Host window found (HWND=%p, title='%s', class='%s').",
+        static_cast<void*>(window), title_utf8, class_utf8);
+    logging::info(message);
 }
 }
 
 void log_environment() noexcept {
-    logging::info("Probing host graphics environment; this probe does not install hooks.");
-    report_module(L"dxgi.dll", "DXGI runtime loaded.");
-    report_module(L"d3d11.dll", "Direct3D 11 runtime loaded.");
-    report_module(L"d3d12.dll", "Direct3D 12 runtime loaded.");
-    report_module(L"d3d9.dll", "Direct3D 9 runtime loaded.");
+    logging::info("Probing host graphics environment; diagnostic only, no hooks installed.");
+    report_module(L"dxgi.dll", "DXGI");
+    report_module(L"d3d11.dll", "Direct3D 11");
+    report_module(L"d3d12.dll", "Direct3D 12");
+    report_module(L"d3d9.dll", "Direct3D 9");
 
     WindowSearch search{GetCurrentProcessId(), nullptr};
     EnumWindows(find_process_window, reinterpret_cast<LPARAM>(&search));
@@ -41,15 +75,6 @@ void log_environment() noexcept {
         logging::info("No visible top-level window for the current process was found.");
         return;
     }
-
-    wchar_t title[256]{};
-    wchar_t class_name[256]{};
-    GetWindowTextW(search.visible_window, title, 256);
-    GetClassNameW(search.visible_window, class_name, 256);
-
-    char message[640]{};
-    sprintf_s(message, "Host window found (HWND=%p, title length=%zu, class length=%zu).",
-        static_cast<void*>(search.visible_window), lstrlenW(title), lstrlenW(class_name));
-    logging::info(message);
+    log_window_text(search.visible_window);
 }
 }
