@@ -45,7 +45,7 @@ LRESULT CALLBACK window_proc(HWND hwnd, UINT message, WPARAM wparam, LPARAM lpar
         RECT client{}; GetClientRect(hwnd, &client);
         fill(dc, client, rgb(22, 23, 27));
         draw_text(dc, 17, 3, "SONION CLIENT  |  BEDROCK", rgb(238, 238, 242), 13, true);
-        draw_text(dc, 850, 4, "F4  Hide/Show    ESC  Close", rgb(155, 158, 168), 11);
+        draw_text(dc, 850, 4, "RIGHT SHIFT  Open/Hide    ESC  Close", rgb(155, 158, 168), 11);
 
         g_moduleRects.clear();
         const std::array<std::string, 7> categories = {
@@ -103,7 +103,7 @@ LRESULT CALLBACK window_proc(HWND hwnd, UINT message, WPARAM wparam, LPARAM lpar
         return 0;
     }
     case WM_KEYDOWN:
-        if (wparam == VK_F4) { ShowWindow(hwnd, IsWindowVisible(hwnd) ? SW_HIDE : SW_SHOW); return 0; }
+        if (wparam == VK_RSHIFT) { ShowWindow(hwnd, IsWindowVisible(hwnd) ? SW_HIDE : SW_SHOW); return 0; }
         if (wparam == VK_ESCAPE) { DestroyWindow(hwnd); return 0; }
         break;
     case WM_DESTROY:
