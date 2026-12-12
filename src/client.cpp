@@ -1,5 +1,7 @@
 #include "sonion/client.hpp"
+#include "sonion/log.hpp"
 #include <algorithm>
+#include <string>
 
 namespace sonion {
 
@@ -9,7 +11,11 @@ Client& Client::instance() {
 }
 
 void Client::initialize() {
-    if (initialized_) return;
+    if (initialized_) {
+        logging::info("Client::initialize skipped: already initialized.");
+        return;
+    }
+    logging::info("Registering client modules.");
     modules_ = {
         {"KillAura","Combat"}, {"AimAssist","Combat"}, {"AutoClicker","Combat"},
         {"Reach","Combat"}, {"TriggerBot","Combat"}, {"Hitbox","Combat"},
@@ -42,6 +48,8 @@ void Client::initialize() {
         {"Watermark","Gui"}, {"Config","Gui"}
     };
     initialized_ = true;
+    const std::string count = "Registered " + std::to_string(modules_.size()) + " module entries (registry only).";
+    logging::info(count.c_str());
 }
 
 const std::vector<Module>& Client::modules() const noexcept {
@@ -49,16 +57,24 @@ const std::vector<Module>& Client::modules() const noexcept {
 }
 
 bool Client::toggle_module(std::size_t index) {
-    if (index >= modules_.size()) return false;
+    if (index >= modules_.size()) {
+        logging::error("toggle_module rejected an out-of-range module index.");
+        return false;
+    }
     modules_[index].enabled = !modules_[index].enabled;
+    logging::info(modules_[index].enabled ? "Module flag enabled." : "Module flag disabled.");
     return true;
 }
 
 bool Client::set_enabled(const std::string& name, bool enabled) {
     const auto it = std::find_if(modules_.begin(), modules_.end(),
         [&](const Module& module) { return module.name == name; });
-    if (it == modules_.end()) return false;
+    if (it == modules_.end()) {
+        logging::error("set_enabled could not find the requested module.");
+        return false;
+    }
     it->enabled = enabled;
+    logging::info(enabled ? "Module flag enabled by name." : "Module flag disabled by name.");
     return true;
 }
 
