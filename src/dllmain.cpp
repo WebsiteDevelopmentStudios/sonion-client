@@ -2,6 +2,7 @@
 #include "sonion/log.hpp"
 #include <Windows.h>
 #include <atomic>
+#include <cstdio>
 #include <exception>
 #include <string>
 
