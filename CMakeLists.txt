@@ -13,6 +13,7 @@ add_library(SonionClient SHARED
   src/dllmain.cpp
   src/client.cpp
   src/log.cpp
+  src/renderer_probe.cpp
   src/boat_fly.cpp
 )
 target_include_directories(SonionClient PRIVATE include)
