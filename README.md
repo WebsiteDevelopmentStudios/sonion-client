@@ -1,17 +1,29 @@
 # Sonion Client
 
-Windows x64 desktop overlay project for Minecraft Bedrock.
+Sonion is a Windows x64 Minecraft Bedrock client project. It is being rebuilt around Sonion-owned modules and a version-specific in-game integration layer; Horion is an architectural reference only.
 
-## Build and run
-GitHub Actions builds three files together. Download the `SonionClient-windows-x64` artifact and extract all files into one folder:
-- `SonionLauncher.exe` starts/checks Minecraft and then starts the overlay.
-- `SonionOverlay.exe` is the standalone overlay.
-- `SonionClient.dll` is retained as a separate library build; the launcher does not inject it.
+## Sonion modules
 
-Press **Right Shift** to show or hide the overlay. The animated `SonionClient` title appears at the top-left when the overlay is open. Close the overlay process from Task Manager or exit it from its process menu.
+- **Combat:** AimAssist, AutoClicker, Reach, TriggerBot, Hitbox, TargetHUD, Velocity
+- **Visual:** ESP, PlayerESP, EntityESP, ChestESP, Tracers, NameTags, FullBright, Xray, Waypoints, Zoom, BlockOutline
+- **Movement:** Fly, BoatFly, Speed, BHop, Step, Spider, NoFall, Jesus, AirJump, ElytraFly, Sprint, InventoryMove
+- **Player:** AutoEat, AutoRespawn, AutoTotem, FastUse, NoSwing, AntiEffect, AutoArmor, Blink
+- **World:** Nuker, Scaffold, Tower, FastBreak, AutoMine, ChestStealer, AutoFish
+- **Misc:** AutoGG, ChatTweaks, Timer, Coords, Ping, CPS, FPS
+- **GUI:** ClickGUI, HUD, ArrayList, Keystrokes, Radar, ArmorHUD, Watermark, Config
 
-## Diagnostics
-The launcher reports errors in its console and appends details to `SonionLauncher.log` beside the executable. The overlay displays a Windows error dialog if initialization fails.
+## Boat Fly
 
-## Current limitations
-This is a standalone desktop overlay, not an in-game Direct3D-rendered menu. It does not inject into Minecraft. Module switches are currently UI-only and do not change gameplay.
+Sonion's BoatFly movement controller calculates a smoothed local velocity target from forward, strafe, and vertical input. A Minecraft-version-specific game adapter is still required to connect it to the live Bedrock boat entity.
+
+A client-side controller cannot guarantee immunity from server position corrections. A server can still reject movement that violates its movement or anti-cheat rules.
+
+## Build
+
+GitHub Actions builds the Windows x64 project. Download the SonionClient-windows-x64 artifact from the Actions run.
+
+## Current integration status
+
+The module registry and BoatFly movement logic are Sonion-owned. The current menu remains a desktop UI scaffold; modules are not yet connected to live Minecraft state. In-game rendering, game hooks, and movement adapters require verified interfaces for the exact Minecraft Bedrock version being targeted.
+
+Sonion does not collect Discord/account tokens and does not include undisclosed analytics or telemetry.
