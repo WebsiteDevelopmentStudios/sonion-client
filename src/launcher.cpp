@@ -49,9 +49,6 @@ bool IsMinecraftRunning() {
 
 int wmain() {
     SetConsoleTitleW(L"Sonion Launcher - Diagnostics");
-    const auto folder = std::filesystem::absolute(std::filesystem::path(GetCommandLineW()).parent_path());
-    (void)folder;
-
     wchar_t exePath[MAX_PATH]{};
     GetModuleFileNameW(nullptr, exePath, MAX_PATH);
     const auto directory = std::filesystem::path(exePath).parent_path();
