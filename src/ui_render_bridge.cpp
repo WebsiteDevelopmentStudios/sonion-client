@@ -5,10 +5,8 @@
 
 namespace {
 constexpr std::uint32_t kUiRenderAbiVersion = 1;
-constexpr float kPanelLeft = 12.0f;
-constexpr float kPanelTop = 12.0f;
-constexpr float kPanelRight = 148.0f;
-constexpr float kPanelBottom = 38.0f;
+constexpr float kTextLeft = 8.0f;
+constexpr float kTextTop = 8.0f;
 }
 
 bool SonionRenderHud(const SonionUiRenderApiV1* api) noexcept {
@@ -20,19 +18,16 @@ bool SonionRenderHud(const SonionUiRenderApiV1* api) noexcept {
     constexpr std::size_t required_size = offsetof(SonionUiRenderApiV1, draw_text)
         + sizeof(SonionUiRenderApiV1::draw_text);
     if (api->struct_size < required_size || api->abi_version != kUiRenderAbiVersion
-        || api->fill_rectangle == nullptr || api->draw_text == nullptr) {
+        || api->draw_text == nullptr) {
         sonion::logging::error("SonionRenderHud rejected an incompatible renderer API.");
         return false;
     }
 
     try {
-        api->fill_rectangle(
-            api->user_data,
-            kPanelLeft, kPanelTop, kPanelRight, kPanelBottom,
-            0.035f, 0.045f, 0.065f, 0.88f);
+        // Keep the first in-game test deliberately small: text only, no panel.
         api->draw_text(
             api->user_data, "SonionClient",
-            21.0f, 19.0f, 1.0f,
+            kTextLeft, kTextTop, 1.0f,
             0.94f, 0.96f, 1.0f, 1.0f);
         return true;
     } catch (...) {
