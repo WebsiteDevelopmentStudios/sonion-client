@@ -14,7 +14,7 @@ namespace sonion {
 namespace {
 constexpr wchar_t kClassName[] = L"SonionClientOverlay";
 constexpr int kPanelW = 176;
-constexpr int kPanelH = 500;
+constexpr int kPanelH = 580;
 constexpr int kHeaderH = 38;
 constexpr int kRowH = 23;
 constexpr int kPanelCount = 7;
@@ -201,7 +201,7 @@ void Client::run_overlay(){
     if(g_window){ShowWindow(g_window,SW_SHOW);return;}
     g_animStart=GetTickCount();
     const int sw=GetSystemMetrics(SM_CXSCREEN),sh=GetSystemMetrics(SM_CYSCREEN);
-    for(int i=0;i<kPanelCount;++i) g_positions[i]={24+(i%6)*190,105+(i/6)*20};
+    const int gap=std::max(2,(sw-48-kPanelW*kPanelCount)/(kPanelCount-1));\n    for(int i=0;i<kPanelCount;++i) g_positions[i]={24+i*(kPanelW+gap),105};
     WNDCLASSEXW wc{sizeof(wc)}; wc.lpfnWndProc=wndproc; wc.hInstance=GetModuleHandleW(nullptr);
     wc.lpszClassName=kClassName; wc.hCursor=LoadCursorW(nullptr,IDC_ARROW);
     RegisterClassExW(&wc);
