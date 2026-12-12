@@ -1,127 +1,153 @@
 #include "sonion/client.hpp"
+#include <Windows.h>
+#include <dwmapi.h>
+#include <windowsx.h>
 #include <algorithm>
 #include <array>
+#include <cmath>
 #include <string>
-#include <windowsx.h>
+#include <vector>
+
+#pragma comment(lib, "dwmapi.lib")
 
 namespace sonion {
 namespace {
-constexpr wchar_t kWindowClass[] = L"SonionClientOverlay";
-constexpr int kWindowWidth = 1120;
-constexpr int kWindowHeight = 470;
-constexpr int kPanelWidth = 148;
-constexpr int kPanelGap = 8;
-constexpr int kPanelTop = 18;
-constexpr int kPanelLeft = 16;
-constexpr int kRowHeight = 19;
+constexpr wchar_t kClassName[] = L"SonionClientOverlay";
+constexpr int kPanelW = 176;
+constexpr int kPanelH = 500;
+constexpr int kHeaderH = 38;
+constexpr int kRowH = 23;
+constexpr int kPanelCount = 7;
+const std::array<std::string, kPanelCount> kCategories = {
+    "Combat", "Visual", "Movement", "Player", "World", "Misc", "Gui"
+};
 HWND g_window = nullptr;
+std::array<POINT, kPanelCount> g_positions{};
+std::array<bool, kPanelCount> g_visible{true,true,true,true,true,true,true};
 std::vector<RECT> g_moduleRects;
+std::vector<std::size_t> g_moduleIndices;
+std::vector<std::pair<RECT,int>> g_reopenRects;
+int g_dragPanel = -1;
+POINT g_dragOffset{};
+DWORD g_animStart = 0;
+bool g_hotkeyRegistered = false;
 
-COLORREF rgb(int r, int g, int b) { return RGB(r, g, b); }
-
-void draw_text(HDC dc, int x, int y, const std::string& value, COLORREF color, int size = 12, bool bold = false) {
-    HFONT font = CreateFontA(size, 0, 0, 0, bold ? FW_BOLD : FW_NORMAL, FALSE, FALSE, FALSE,
-        DEFAULT_CHARSET, OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS, CLEARTYPE_QUALITY,
-        DEFAULT_PITCH | FF_DONTCARE, "Segoe UI");
-    auto old = SelectObject(dc, font);
-    SetBkMode(dc, TRANSPARENT);
-    SetTextColor(dc, color);
-    TextOutA(dc, x, y, value.c_str(), static_cast<int>(value.size()));
-    SelectObject(dc, old);
-    DeleteObject(font);
+COLORREF color(int r,int g,int b) { return RGB(r,g,b); }
+COLORREF rainbow(double phase) {
+    const double t = (GetTickCount()-g_animStart)/850.0 + phase;
+    return RGB(int(127+128*sin(t)),int(127+128*sin(t+2.094)),int(127+128*sin(t+4.188)));
 }
-
-void fill(HDC dc, const RECT& r, COLORREF color) {
-    HBRUSH brush = CreateSolidBrush(color);
-    FillRect(dc, &r, brush);
-    DeleteObject(brush);
+void rounded(HDC dc,const RECT& r,COLORREF fillColor,COLORREF edge,int radius=14) {
+    HBRUSH b=CreateSolidBrush(fillColor); HPEN p=CreatePen(PS_SOLID,1,edge);
+    HGDIOBJ ob=SelectObject(dc,b),op=SelectObject(dc,p);
+    RoundRect(dc,r.left,r.top,r.right,r.bottom,radius,radius);
+    SelectObject(dc,ob); SelectObject(dc,op); DeleteObject(b); DeleteObject(p);
 }
+void text(HDC dc,int x,int y,const std::string& value,COLORREF c,int size=12,bool bold=false) {
+    HFONT f=CreateFontA(size,0,0,0,bold?FW_BOLD:FW_NORMAL,FALSE,FALSE,FALSE,
+        DEFAULT_CHARSET,OUT_DEFAULT_PRECIS,CLIP_DEFAULT_PRECIS,CLEARTYPE_QUALITY,
+        DEFAULT_PITCH|FF_DONTCARE,"Segoe UI");
+    HGDIOBJ old=SelectObject(dc,f); SetBkMode(dc,TRANSPARENT); SetTextColor(dc,c);
+    TextOutA(dc,x,y,value.c_str(),static_cast<int>(value.size()));
+    SelectObject(dc,old); DeleteObject(f);
+}
+void fill(HDC dc,const RECT& r,COLORREF c) {
+    HBRUSH b=CreateSolidBrush(c); FillRect(dc,&r,b); DeleteObject(b);
+}
+void draw(HDC dc,const RECT& client) {
+    // Constant alpha on the layered fullscreen window dims the game behind the GUI.
+    fill(dc,client,color(12,13,19));
+    text(dc,30,22,"SonionClient",rainbow(0),27,true);
+    text(dc,32,57,"BEDROCK  /  CLIENT MENU",color(164,170,190),10,true);
+    text(dc,client.right-260,30,"RIGHT SHIFT  •  CLOSE MENU",color(185,190,205),11,true);
 
-LRESULT CALLBACK window_proc(HWND hwnd, UINT message, WPARAM wparam, LPARAM lparam) {
-    switch (message) {
+    g_moduleRects.clear(); g_moduleIndices.clear(); g_reopenRects.clear();
+    const auto& modules=Client::instance().modules();
+    for(int c=0;c<kPanelCount;++c) {
+        if(!g_visible[c]) continue;
+        const int x=g_positions[c].x,y=g_positions[c].y;
+        RECT panel{x,y,x+kPanelW,y+kPanelH};
+        rounded(dc,panel,color(29,31,41),color(66,70,88),17);
+        RECT header{x+1,y+1,x+kPanelW-1,y+kHeaderH};
+        rounded(dc,header,color(43,46,60),color(43,46,60),16);
+        text(dc,x+13,y+12,kCategories[c],color(245,246,252),13,true);
+        RECT close{x+kPanelW-31,y+7,x+kPanelW-9,y+29};
+        rounded(dc,close,color(73,48,58),color(100,62,75),8);
+        text(dc,close.left+7,close.top+3,"x",color(255,160,174),13,true);
+        int row=0;
+        for(std::size_t i=0;i<modules.size();++i) {
+            if(modules[i].category!=kCategories[c]) continue;
+            const int ry=y+kHeaderH+8+row*kRowH;
+            RECT hit{x+8,ry,x+kPanelW-8,ry+20};
+            g_moduleRects.push_back(hit); g_moduleIndices.push_back(i);
+            const bool on=modules[i].enabled;
+            rounded(dc,hit,on?color(43,82,75):color(39,42,53),
+                on?color(66,145,122):color(53,57,72),8);
+            text(dc,x+16,ry+4,modules[i].name,on?color(245,255,250):color(190,194,207),10,on);
+            text(dc,x+kPanelW-43,ry+4,on?"ON":"OFF",
+                on?color(120,238,181):color(133,140,158),9,true);
+            ++row;
+        }
+    }
+    // Closed category tabs remain available to reopen their panels.
+    int chipX=30;
+    for(int c=0;c<kPanelCount;++c) if(!g_visible[c]) {
+        RECT chip{chipX,client.bottom-48,chipX+92,client.bottom-17};
+        rounded(dc,chip,color(43,46,60),color(83,88,108),10);
+        text(dc,chip.left+10,chip.top+9,kCategories[c],color(228,232,244),10,true);
+        g_reopenRects.push_back({chip,c}); chipX+=100;
+    }
+    text(dc,30,client.bottom-16,"Drag panel headers  •  Click modules to toggle  •  Close panels with x",
+        color(130,137,156),10);
+}
+LRESULT CALLBACK wndproc(HWND hwnd,UINT msg,WPARAM wp,LPARAM lp) {
+    switch(msg) {
     case WM_PAINT: {
-        PAINTSTRUCT ps{};
-        HDC dc = BeginPaint(hwnd, &ps);
-        RECT client{}; GetClientRect(hwnd, &client);
-        fill(dc, client, rgb(22, 23, 27));
-        draw_text(dc, 17, 3, "SonionClient", rgb(238, 238, 242), 13, true);
-        draw_text(dc, 850, 4, "RIGHT SHIFT  Open/Hide    ESC  Close", rgb(155, 158, 168), 11);
-
-        g_moduleRects.clear();
-        const std::array<std::string, 7> categories = {
-            "Combat", "Visual", "Movement", "Player", "World", "Misc", "Gui"
-        };
-        const auto& modules = Client::instance().modules();
-        for (std::size_t c = 0; c < categories.size(); ++c) {
-            const int x = kPanelLeft + static_cast<int>(c) * (kPanelWidth + kPanelGap);
-            RECT panel{x, kPanelTop + 17, x + kPanelWidth, kWindowHeight - 12};
-            fill(dc, panel, rgb(37, 38, 43));
-            RECT header{x, kPanelTop + 17, x + kPanelWidth, kPanelTop + 45};
-            fill(dc, header, rgb(48, 50, 57));
-            draw_text(dc, x + 12, kPanelTop + 25, categories[c], rgb(245, 245, 248), 12, true);
-            int row = 0;
-            for (std::size_t i = 0; i < modules.size(); ++i) {
-                if (modules[i].category != categories[c]) continue;
-                const int y = kPanelTop + 51 + row * kRowHeight;
-                RECT hit{x + 5, y - 2, x + kPanelWidth - 5, y + 16};
-                g_moduleRects.push_back(hit);
-                const COLORREF textColor = modules[i].enabled ? rgb(255, 255, 255) : rgb(174, 177, 185);
-                draw_text(dc, x + 12, y, modules[i].name, textColor, 11, modules[i].enabled);
-                draw_text(dc, x + kPanelWidth - 21, y, modules[i].enabled ? "[x]" : "[ ]",
-                    modules[i].enabled ? rgb(100, 210, 145) : rgb(115, 118, 128), 10, true);
-                ++row;
-            }
-        }
-        draw_text(dc, 18, kWindowHeight - 22, "UI prototype: module toggles are configuration only; game features are not connected yet.",
-            rgb(135, 139, 149), 10);
-        EndPaint(hwnd, &ps);
-        return 0;
+        PAINTSTRUCT ps{}; HDC dc=BeginPaint(hwnd,&ps); RECT r{}; GetClientRect(hwnd,&r);
+        draw(dc,r); EndPaint(hwnd,&ps); return 0;
     }
+    case WM_ERASEBKGND: return 1;
+    case WM_TIMER: InvalidateRect(hwnd,nullptr,FALSE); return 0;
+    case WM_HOTKEY:
+        if(wp==1) { ShowWindow(hwnd,IsWindowVisible(hwnd)?SW_HIDE:SW_SHOW); if(IsWindowVisible(hwnd)) SetForegroundWindow(hwnd); return 0; }
+        break;
     case WM_LBUTTONDOWN: {
-        POINT point{GET_X_LPARAM(lparam), GET_Y_LPARAM(lparam)};
-        const auto& modules = Client::instance().modules();
-        std::size_t visibleIndex = 0;
-        for (std::size_t i = 0; i < modules.size(); ++i) {
-            const auto& cats = modules[i].category;
-            (void)cats;
+        POINT p{GET_X_LPARAM(lp),GET_Y_LPARAM(lp)};
+        for(const auto& item:g_reopenRects) if(PtInRect(&item.first,p)) {
+            g_visible[item.second]=true; InvalidateRect(hwnd,nullptr,FALSE); return 0;
         }
-        const std::array<std::string, 7> categories = {
-            "Combat", "Visual", "Movement", "Player", "World", "Misc", "Gui"
-        };
-        for (const auto& category : categories) {
-            for (std::size_t i = 0; i < modules.size(); ++i) {
-                if (modules[i].category != category) continue;
-                if (visibleIndex < g_moduleRects.size() &&
-                    PtInRect(&g_moduleRects[visibleIndex], point)) {
-                    Client::instance().toggle_module(i);
-                    InvalidateRect(hwnd, nullptr, TRUE);
-                    return 0;
-                }
-                ++visibleIndex;
-            }
+        for(int c=0;c<kPanelCount;++c) if(g_visible[c]) {
+            int x=g_positions[c].x,y=g_positions[c].y;
+            RECT close{x+kPanelW-34,y,x+kPanelW,y+kHeaderH};
+            RECT header{x,y,x+kPanelW,y+kHeaderH};
+            if(PtInRect(&close,p)) { g_visible[c]=false; InvalidateRect(hwnd,nullptr,FALSE); return 0; }
+            if(PtInRect(&header,p)) { g_dragPanel=c; g_dragOffset={p.x-x,p.y-y}; SetCapture(hwnd); return 0; }
+        }
+        for(std::size_t i=0;i<g_moduleRects.size();++i) if(PtInRect(&g_moduleRects[i],p)) {
+            Client::instance().toggle_module(g_moduleIndices[i]); InvalidateRect(hwnd,nullptr,FALSE); return 0;
         }
         return 0;
     }
-    case WM_KEYDOWN:
-        if (wparam == VK_RSHIFT) { ShowWindow(hwnd, IsWindowVisible(hwnd) ? SW_HIDE : SW_SHOW); return 0; }
-        if (wparam == VK_ESCAPE) { DestroyWindow(hwnd); return 0; }
+    case WM_MOUSEMOVE:
+        if(g_dragPanel>=0 && (wp&MK_LBUTTON)) {
+            g_positions[g_dragPanel]={GET_X_LPARAM(lp)-g_dragOffset.x,GET_Y_LPARAM(lp)-g_dragOffset.y};
+            InvalidateRect(hwnd,nullptr,FALSE); return 0;
+        }
+        break;
+    case WM_LBUTTONUP:
+        if(g_dragPanel>=0) { g_dragPanel=-1; ReleaseCapture(); return 0; }
         break;
     case WM_DESTROY:
-        g_window = nullptr;
-        PostQuitMessage(0);
-        return 0;
+        if(g_hotkeyRegistered) UnregisterHotKey(hwnd,1);
+        g_window=nullptr; PostQuitMessage(0); return 0;
     }
-    return DefWindowProcW(hwnd, message, wparam, lparam);
+    return DefWindowProcW(hwnd,msg,wp,lp);
 }
 }
 
-Client& Client::instance() {
-    static Client client;
-    return client;
-}
-
-void Client::initialize() {
-    if (initialized_) return;
+Client& Client::instance(){ static Client c; return c; }
+void Client::initialize(){
+    if(initialized_) return;
     modules_ = {
         {"Aimbot","Combat"}, {"AntiCrystal","Combat"}, {"AutoClicker","Combat"}, {"BowAimbot","Combat"}, {"BowSpam","Combat"},
         {"Criticals","Combat"}, {"CrystalAura","Combat"}, {"GhostHand","Combat"},
@@ -162,54 +188,33 @@ void Client::initialize() {
         {"InventoryViewer","Gui"}, {"Keystrokes","Gui"}, {"Radar","Gui"},
         {"TabGUI","Gui"}, {"Watermark","Gui"}
     };
-    initialized_ = true;
+    initialized_=true;
 }
-
-const std::vector<Module>& Client::modules() const noexcept { return modules_; }
-
-bool Client::toggle_module(std::size_t index) {
-    if (index >= modules_.size()) return false;
-    modules_[index].enabled = !modules_[index].enabled;
-    return true;
+const std::vector<Module>& Client::modules() const noexcept{return modules_;}
+bool Client::toggle_module(std::size_t i){if(i>=modules_.size())return false;modules_[i].enabled=!modules_[i].enabled;return true;}
+bool Client::set_enabled(const std::string& n,bool e){
+    auto it=std::find_if(modules_.begin(),modules_.end(),[&](const Module&m){return m.name==n;});
+    if(it==modules_.end())return false;it->enabled=e;return true;
 }
-
-bool Client::set_enabled(const std::string& name, bool enabled) {
-    const auto it = std::find_if(modules_.begin(), modules_.end(),
-        [&](const Module& module) { return module.name == name; });
-    if (it == modules_.end()) return false;
-    it->enabled = enabled;
-    return true;
-}
-
-void Client::run_overlay() {
+void Client::run_overlay(){
     initialize();
-    if (g_window) { ShowWindow(g_window, SW_SHOW); SetForegroundWindow(g_window); return; }
-    WNDCLASSEXW wc{sizeof(WNDCLASSEXW)};
-    wc.lpfnWndProc = window_proc;
-    wc.hInstance = GetModuleHandleW(nullptr);
-    wc.lpszClassName = kWindowClass;
-    wc.hCursor = LoadCursorW(nullptr, MAKEINTRESOURCEW(32512));
-    wc.hbrBackground = reinterpret_cast<HBRUSH>(COLOR_WINDOW + 1);
+    if(g_window){ShowWindow(g_window,SW_SHOW);return;}
+    g_animStart=GetTickCount();
+    const int sw=GetSystemMetrics(SM_CXSCREEN),sh=GetSystemMetrics(SM_CYSCREEN);
+    for(int i=0;i<kPanelCount;++i) g_positions[i]={24+(i%6)*190,105+(i/6)*20};
+    WNDCLASSEXW wc{sizeof(wc)}; wc.lpfnWndProc=wndproc; wc.hInstance=GetModuleHandleW(nullptr);
+    wc.lpszClassName=kClassName; wc.hCursor=LoadCursorW(nullptr,IDC_ARROW);
     RegisterClassExW(&wc);
-    g_window = CreateWindowExW(WS_EX_TOPMOST | WS_EX_TOOLWINDOW, kWindowClass,
-        L"Sonion Client", WS_OVERLAPPED | WS_CAPTION | WS_SYSMENU,
-        80, 80, kWindowWidth, kWindowHeight, nullptr, nullptr, wc.hInstance, nullptr);
-    if (!g_window) return;
-    ShowWindow(g_window, SW_SHOW);
-    UpdateWindow(g_window);
-
-    // Register Right Shift globally so it works while Minecraft has focus.
-    const bool hotkeyRegistered = RegisterHotKey(nullptr, 1, MOD_NOREPEAT, VK_RSHIFT) != FALSE;
-    MSG msg{};
-    while (GetMessageW(&msg, nullptr, 0, 0) > 0) {
-        if (msg.message == WM_HOTKEY && msg.wParam == 1) {
-            ShowWindow(g_window, IsWindowVisible(g_window) ? SW_HIDE : SW_SHOW);
-            if (IsWindowVisible(g_window)) SetForegroundWindow(g_window);
-            continue;
-        }
-        TranslateMessage(&msg);
-        DispatchMessageW(&msg);
-    }
-    if (hotkeyRegistered) UnregisterHotKey(nullptr, 1);
+    g_window=CreateWindowExW(WS_EX_TOPMOST|WS_EX_TOOLWINDOW|WS_EX_LAYERED,kClassName,
+        L"SonionClient",WS_POPUP,0,0,sw,sh,nullptr,nullptr,wc.hInstance,nullptr);
+    if(!g_window)return;
+    SetLayeredWindowAttributes(g_window,0,218,LWA_ALPHA);
+    DWM_BLURBEHIND bb{}; bb.dwFlags=DWM_BB_ENABLE; bb.fEnable=TRUE;
+    DwmEnableBlurBehindWindow(g_window,&bb);
+    g_hotkeyRegistered=RegisterHotKey(g_window,1,MOD_NOREPEAT,VK_RSHIFT)!=FALSE;
+    SetTimer(g_window,1,33,nullptr);
+    // Keep the overlay hidden until Right Shift is pressed.
+    ShowWindow(g_window,SW_HIDE);
+    MSG m{}; while(GetMessageW(&m,nullptr,0,0)>0){TranslateMessage(&m);DispatchMessageW(&m);}
 }
 }
