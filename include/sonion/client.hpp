@@ -1,7 +1,6 @@
 #pragma once
 #include <string>
 #include <vector>
-#include <Windows.h>
 
 namespace sonion {
 struct Module {
@@ -18,7 +17,6 @@ public:
     const std::vector<Module>& modules() const noexcept;
     bool toggle_module(std::size_t index);
     bool set_enabled(const std::string& name, bool enabled);
-    void run_overlay();
 private:
     std::vector<Module> modules_;
     bool initialized_{false};
