@@ -18,6 +18,20 @@ if(MSVC)
   target_compile_options(SonionClient PRIVATE /W4 /permissive- /EHsc)
 endif()
 
+# Standalone desktop overlay so the menu and global hotkey work without DLL injection.
+add_executable(SonionOverlay WIN32
+  src/overlay_main.cpp
+  src/client.cpp
+)
+target_include_directories(SonionOverlay PRIVATE include)
+target_compile_features(SonionOverlay PRIVATE cxx_std_20)
+target_compile_definitions(SonionOverlay PRIVATE WIN32_LEAN_AND_MEAN NOMINMAX)
+target_link_libraries(SonionOverlay PRIVATE user32 gdi32 dwmapi)
+set_target_properties(SonionOverlay PROPERTIES OUTPUT_NAME "SonionOverlay")
+if(MSVC)
+  target_compile_options(SonionOverlay PRIVATE /W4 /permissive- /EHsc)
+endif()
+
 add_executable(SonionLauncher src/launcher.cpp)
 target_compile_features(SonionLauncher PRIVATE cxx_std_20)
 target_compile_definitions(SonionLauncher PRIVATE WIN32_LEAN_AND_MEAN NOMINMAX)
