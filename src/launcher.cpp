@@ -1,4 +1,3 @@
-#define WIN32_LEAN_AND_MEAN
 #include <windows.h>
 #include <tlhelp32.h>
 #include <shellapi.h>
@@ -11,7 +10,7 @@
 #include <thread>
 
 namespace {
-std::ofstream logFile;
+std::wofstream logFile;
 
 void Log(const std::wstring& message) {
     SYSTEMTIME now{};
