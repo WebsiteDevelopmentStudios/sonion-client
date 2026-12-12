@@ -12,7 +12,7 @@ add_library(SonionClient SHARED
 target_include_directories(SonionClient PRIVATE include)
 target_compile_features(SonionClient PRIVATE cxx_std_20)
 target_compile_definitions(SonionClient PRIVATE SONION_BUILD_DLL WIN32_LEAN_AND_MEAN NOMINMAX)
-target_link_libraries(SonionClient PRIVATE user32 gdi32)
+target_link_libraries(SonionClient PRIVATE user32 gdi32 dwmapi)
 set_target_properties(SonionClient PROPERTIES OUTPUT_NAME "SonionClient")
 if(MSVC)
   target_compile_options(SonionClient PRIVATE /W4 /permissive- /EHsc)
