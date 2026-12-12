@@ -197,10 +197,19 @@ void Client::run_overlay() {
     if (!g_window) return;
     ShowWindow(g_window, SW_SHOW);
     UpdateWindow(g_window);
+
+    // Register Right Shift globally so it works while Minecraft has focus.
+    const bool hotkeyRegistered = RegisterHotKey(nullptr, 1, MOD_NOREPEAT, VK_RSHIFT) != FALSE;
     MSG msg{};
     while (GetMessageW(&msg, nullptr, 0, 0) > 0) {
+        if (msg.message == WM_HOTKEY && msg.wParam == 1) {
+            ShowWindow(g_window, IsWindowVisible(g_window) ? SW_HIDE : SW_SHOW);
+            if (IsWindowVisible(g_window)) SetForegroundWindow(g_window);
+            continue;
+        }
         TranslateMessage(&msg);
         DispatchMessageW(&msg);
     }
+    if (hotkeyRegistered) UnregisterHotKey(nullptr, 1);
 }
 }
