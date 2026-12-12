@@ -12,6 +12,7 @@ message(STATUS "Sonion target: Minecraft Bedrock ${SONION_BEDROCK_VERSION}")
 add_library(SonionClient SHARED
   src/dllmain.cpp
   src/client.cpp
+  src/log.cpp
   src/boat_fly.cpp
 )
 target_include_directories(SonionClient PRIVATE include)
