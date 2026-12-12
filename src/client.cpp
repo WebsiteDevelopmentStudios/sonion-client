@@ -201,9 +201,10 @@ void Client::run_overlay(){
     if(g_window){ShowWindow(g_window,SW_SHOW);return;}
     g_animStart=GetTickCount();
     const int sw=GetSystemMetrics(SM_CXSCREEN),sh=GetSystemMetrics(SM_CYSCREEN);
-    const int gap=std::max(2,(sw-48-kPanelW*kPanelCount)/(kPanelCount-1));\n    for(int i=0;i<kPanelCount;++i) g_positions[i]={24+i*(kPanelW+gap),105};
+    const int gap=std::max(2,(sw-48-kPanelW*kPanelCount)/(kPanelCount-1));
+    for(int i=0;i<kPanelCount;++i) g_positions[i]={24+i*(kPanelW+gap),105};
     WNDCLASSEXW wc{sizeof(wc)}; wc.lpfnWndProc=wndproc; wc.hInstance=GetModuleHandleW(nullptr);
-    wc.lpszClassName=kClassName; wc.hCursor=LoadCursorW(nullptr,IDC_ARROW);
+    wc.lpszClassName=kClassName; wc.hCursor=LoadCursorW(nullptr,MAKEINTRESOURCEW(32512));
     RegisterClassExW(&wc);
     g_window=CreateWindowExW(WS_EX_TOPMOST|WS_EX_TOOLWINDOW|WS_EX_LAYERED,kClassName,
         L"SonionClient",WS_POPUP,0,0,sw,sh,nullptr,nullptr,wc.hInstance,nullptr);
