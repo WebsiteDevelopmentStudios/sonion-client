@@ -207,7 +207,6 @@ void Client::initialize(){
         {"Keystrokes","Gui"},
         {"Radar","Gui"},
         {"ArmorHUD","Gui"},
-        {"TargetHUD","Gui"},
         {"Watermark","Gui"},
         {"Config","Gui"}
     };
