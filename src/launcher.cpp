@@ -92,10 +92,20 @@ int wmain() {
         Log(L"Minecraft Bedrock process detected.");
     }
 
-    if (std::filesystem::exists(dllPath)) {
-        Log(L"NOTE: This launcher does not inject DLLs into Minecraft. The DLL is detected only; it is not loaded.");
-        Log(L"Use this log to diagnose launcher/Minecraft startup. In-game integration requires a supported Bedrock extension mechanism.");
+    const auto overlayPath = directory / L"SonionOverlay.exe";
+    if (!std::filesystem::exists(overlayPath)) {
+        Fail(L"SonionOverlay.exe was not found beside SonionLauncher.exe. Extract the complete ZIP into one folder.", 0);
+        return 3;
     }
+    Log(L"Starting standalone Sonion overlay: " + overlayPath.wstring());
+    HINSTANCE overlayResult = ShellExecuteW(nullptr, L"open", overlayPath.c_str(), nullptr, directory.c_str(), SW_SHOWNORMAL);
+    if (reinterpret_cast<INT_PTR>(overlayResult) <= 32) {
+        Fail(L"Windows could not start SonionOverlay.exe. Check Windows security software and file permissions.",
+             static_cast<DWORD>(reinterpret_cast<INT_PTR>(overlayResult)));
+        return 4;
+    }
+    Log(L"Overlay process launch request accepted. Press Right Shift to open or hide the menu.");
+
     Log(L"Launcher finished. Diagnostics saved to SonionLauncher.log.");
     std::wcout << L"\nMinecraft launch check complete. Press Enter to close...";
     std::wstring wait; std::getline(std::wcin, wait);
