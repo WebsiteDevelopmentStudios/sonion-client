@@ -1,20 +1,17 @@
 # Sonion Client
 
-Windows x64 project for Minecraft Bedrock.
+Windows x64 desktop overlay project for Minecraft Bedrock.
 
-## Build
-GitHub Actions builds `SonionClient.dll` and `SonionLauncher.exe` together. Download the `SonionClient-windows-x64` artifact and extract both files into the same folder.
+## Build and run
+GitHub Actions builds three files together. Download the `SonionClient-windows-x64` artifact and extract all files into one folder:
+- `SonionLauncher.exe` starts/checks Minecraft and then starts the overlay.
+- `SonionOverlay.exe` is the standalone overlay.
+- `SonionClient.dll` is retained as a separate library build; the launcher does not inject it.
 
-## Launcher diagnostics
-- `SonionLauncher.exe` requests Minecraft for Windows to start through its `minecraft:` app protocol.
-- It checks whether `Minecraft.Windows.exe` appears and reports startup failures in the console and a Windows error dialog.
-- Detailed diagnostics are appended to `SonionLauncher.log` beside the launcher.
+Press **Right Shift** to show or hide the overlay. The animated `SonionClient` title appears at the top-left when the overlay is open. Close the overlay process from Task Manager or exit it from its process menu.
 
-The launcher does not inject the DLL into Minecraft. It only launches/checks Minecraft and reports diagnostics. The DLL currently provides a standalone Windows overlay; module switches are UI-only and are not connected to Minecraft gameplay or an in-game Direct3D renderer.
+## Diagnostics
+The launcher reports errors in its console and appends details to `SonionLauncher.log` beside the executable. The overlay displays a Windows error dialog if initialization fails.
 
-## Current UI
-- Full-screen translucent dimming overlay, initially hidden after DLL load.
-- Right Shift toggles the menu globally.
-- Animated rainbow SonionClient title.
-- Rounded category panels with animated refresh, clickable module toggles, draggable headers, and per-panel close/reopen chips.
-- DWM backdrop blur is requested from Windows.
+## Current limitations
+This is a standalone desktop overlay, not an in-game Direct3D-rendered menu. It does not inject into Minecraft. Module switches are currently UI-only and do not change gameplay.
