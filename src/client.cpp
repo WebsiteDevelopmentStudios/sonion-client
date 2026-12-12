@@ -2,6 +2,7 @@
 #include <algorithm>
 #include <array>
 #include <string>
+#include <windowsx.h>
 
 namespace sonion {
 namespace {
@@ -122,8 +123,7 @@ Client& Client::instance() {
 void Client::initialize() {
     if (initialized_) return;
     modules_ = {
-        {"Aimbot","Combat"}, {"AntiCrystal","Combat"}, {"AutoClicker","Combat"},
-        {"AutoClicker","Combat"}, {"BowAimbot","Combat"}, {"BowSpam","Combat"},
+        {"Aimbot","Combat"}, {"AntiCrystal","Combat"}, {"AutoClicker","Combat"}, {"BowAimbot","Combat"}, {"BowSpam","Combat"},
         {"Criticals","Combat"}, {"CrystalAura","Combat"}, {"GhostHand","Combat"},
         {"Hitbox","Combat"}, {"InfiniteAura","Combat"}, {"KillAura","Combat"},
         {"Reach","Combat"}, {"TargetHUD","Combat"}, {"Team","Combat"}, {"TriggerBot","Combat"},
