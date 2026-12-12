@@ -8,6 +8,7 @@ endif()
 add_library(SonionClient SHARED
   src/dllmain.cpp
   src/client.cpp
+  src/boat_fly.cpp
 )
 target_include_directories(SonionClient PRIVATE include)
 target_compile_features(SonionClient PRIVATE cxx_std_20)
