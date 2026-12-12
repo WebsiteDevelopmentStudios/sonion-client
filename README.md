@@ -15,7 +15,8 @@ The registry currently contains the requested Combat, Visual, Movement, Player, 
 - DLL bootstrap initializes the module registry in the host process.
 - Bedrock target version is pinned to 1.26.70.
 - BoatFly has a standalone movement-controller calculation, but it is not connected to a live game entity.
-- **The in-game menu, renderer integration, game hooks, and gameplay adapters are not implemented yet.** Right Shift cannot open an in-game menu until the in-process input and rendering layers exist.
+- A versioned `SonionRenderHud` callback bridge can draw the `SonionClient` label using renderer callbacks supplied by a future Bedrock adapter.
+- **The Bedrock render-context hook and Right Shift input hook are not implemented yet.** The callback bridge is not called automatically, so this commit does not make the label appear in-game by itself.
 - No external overlay or launcher is built or packaged.
 
 ## Safety
