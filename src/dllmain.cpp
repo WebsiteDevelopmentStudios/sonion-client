@@ -11,9 +11,11 @@
 namespace {
 std::atomic_bool g_started{false};
 
-DWORD WINAPI sonion_worker(void*) noexcept {
+DWORD WINAPI sonion_initialize(void*) noexcept {
     try {
-        sonion::Client::instance().run_overlay();
+        // Runs inside the Minecraft process after the loader lock is released.
+        // Rendering and game adapters are initialized in later, version-checked stages.
+        sonion::Client::instance().initialize();
     } catch (...) {
         g_started.store(false);
         return 1;
@@ -25,7 +27,7 @@ DWORD WINAPI sonion_worker(void*) noexcept {
 bool start_sonion() noexcept {
     bool expected = false;
     if (!g_started.compare_exchange_strong(expected, true)) return true;
-    HANDLE thread = CreateThread(nullptr, 0, sonion_worker, nullptr, 0, nullptr);
+    HANDLE thread = CreateThread(nullptr, 0, sonion_initialize, nullptr, 0, nullptr);
     if (!thread) {
         g_started.store(false);
         return false;
@@ -41,7 +43,6 @@ SONION_API bool SonionInitialize() noexcept { return start_sonion(); }
 BOOL APIENTRY DllMain(HMODULE module, DWORD reason, LPVOID) {
     if (reason == DLL_PROCESS_ATTACH) {
         DisableThreadLibraryCalls(module);
-        // Start only a tiny bootstrap thread here; UI creation happens after loader lock.
         start_sonion();
     }
     return TRUE;
