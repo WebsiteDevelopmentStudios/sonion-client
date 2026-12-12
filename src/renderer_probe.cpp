@@ -1,6 +1,7 @@
 #include "sonion/render_probe.hpp"
 #include "sonion/log.hpp"
 #include <Windows.h>
+#include <cstdio>
 #include <string>
 
 namespace sonion::render {
@@ -43,12 +44,12 @@ void log_environment() noexcept {
 
     wchar_t title[256]{};
     wchar_t class_name[256]{};
-    GetWindowTextW(search.visible_window, title, static_cast<int>(std::size(title)));
-    GetClassNameW(search.visible_window, class_name, static_cast<int>(std::size(class_name)));
+    GetWindowTextW(search.visible_window, title, 256);
+    GetClassNameW(search.visible_window, class_name, 256);
 
     char message[640]{};
     sprintf_s(message, "Host window found (HWND=%p, title length=%zu, class length=%zu).",
-        static_cast<void*>(search.visible_window), wcslen(title), wcslen(class_name));
+        static_cast<void*>(search.visible_window), lstrlenW(title), lstrlenW(class_name));
     logging::info(message);
 }
 }
