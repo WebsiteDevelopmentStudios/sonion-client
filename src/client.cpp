@@ -44,7 +44,7 @@ LRESULT CALLBACK window_proc(HWND hwnd, UINT message, WPARAM wparam, LPARAM lpar
         HDC dc = BeginPaint(hwnd, &ps);
         RECT client{}; GetClientRect(hwnd, &client);
         fill(dc, client, rgb(22, 23, 27));
-        draw_text(dc, 17, 3, "SONION CLIENT  |  BEDROCK", rgb(238, 238, 242), 13, true);
+        draw_text(dc, 17, 3, "SonionClient", rgb(238, 238, 242), 13, true);
         draw_text(dc, 850, 4, "RIGHT SHIFT  Open/Hide    ESC  Close", rgb(155, 158, 168), 11);
 
         g_moduleRects.clear();
