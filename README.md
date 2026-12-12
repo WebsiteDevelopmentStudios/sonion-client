@@ -1,6 +1,13 @@
 # Sonion Client
 
-Sonion is a Windows x64 Minecraft Bedrock client project. The client is being rebuilt around Sonion-owned modules and a version-specific in-game integration layer; Horion is an architectural reference only.
+Sonion is a Windows x64 Minecraft Bedrock client project. The current target is **Minecraft Bedrock 1.26.70**. The client is being rebuilt around Sonion-owned modules and a version-specific in-game integration layer; Horion is an architectural reference only.
+
+## Target version
+
+- Minecraft Bedrock: `1.26.70`
+- Platform: Windows x64
+- Build target is pinned through `SONION_BEDROCK_VERSION` in CMake.
+- Do not reuse offsets, signatures, or layouts from another Bedrock release without validating them against this exact executable.
 
 ## Module registry
 
@@ -12,7 +19,7 @@ Sonion is a Windows x64 Minecraft Bedrock client project. The client is being re
 - **Misc:** Timer, Coords, Ping, CPS, FPS, Derp, PacketMonitor, ChatTweaks, AutoGG
 - **GUI:** ClickGUI, HUD, ArrayList, Keystrokes, Radar, ArmorHUD, Watermark, Config
 
-The GUI registry currently exposes module toggles; a listed toggle is not a claim that its game behavior is implemented. Each feature needs a tested Bedrock-version adapter before it can affect gameplay.
+The GUI registry currently exposes module toggles; a listed toggle is not a claim that its game behavior is implemented. Each feature needs a tested Bedrock 1.26.70 adapter before it can affect gameplay.
 
 ## Boat Fly
 
@@ -24,4 +31,4 @@ Sonion does not collect account or Discord tokens and does not include undisclos
 
 ## Build and integration status
 
-GitHub Actions builds the Windows x64 project. Download the SonionClient-windows-x64 artifact from the Actions run. The current menu remains a desktop UI scaffold; live in-game rendering, hooks, and movement adapters still need verified interfaces for the exact Bedrock version being targeted.
+GitHub Actions builds the Windows x64 project. Download the SonionClient-windows-x64 artifact from the Actions run. **The current menu remains a desktop UI scaffold, not a functioning in-game client.** Live in-game rendering, verified 1.26.70 interfaces, and gameplay adapters are not implemented yet. A successful compile of the scaffold must not be mistaken for a working in-game DLL.
