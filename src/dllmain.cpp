@@ -1,5 +1,6 @@
 #include "sonion/client.hpp"
 #include "sonion/log.hpp"
+#include "sonion/render_probe.hpp"
 #include <Windows.h>
 #include <atomic>
 #include <cstdio>
@@ -20,6 +21,7 @@ DWORD WINAPI sonion_initialize(void*) noexcept {
     try {
         // Runs inside the Minecraft process after the loader lock is released.
         sonion::logging::info("Initializing Sonion module registry.");
+        sonion::render::log_environment();
         sonion::Client::instance().initialize();
         sonion::logging::info("Sonion initialization completed. No in-game renderer/input hook is active yet.");
     } catch (const std::exception& exception) {
